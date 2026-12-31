@@ -14,7 +14,7 @@ def get_aws_shield_protection_group(type, id, clfn, descfn, topkey, key, filteri
         client = boto3.client(clfn)
         if id is None:
             try:
-                response = client.list_protection_groups()
+                response = client.list_protection_groups()[topkey]
             except Exception as e:
                 log.debug("No shield protection groups")
                 return True

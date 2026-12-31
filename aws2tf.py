@@ -208,9 +208,11 @@ def validate_region(region: str) -> str:
         ValueError: If region format is invalid
     """
     import re
-    # AWS region format: 2 letters, dash, direction, dash, 1-2 digits
+    # AWS region format: 2 letters, dash, optional partition segment, direction, dash, 1-2 digits
     # Examples: us-east-1, eu-west-2, ap-southeast-1
-    if not re.match(r'^[a-z]{2}-[a-z]+-\d{1,2}$', region):
+    # GovCloud / ISO partitions: us-gov-west-1, us-iso-east-1, us-isob-east-1, eu-isoe-west-1
+    # European Sovereign Cloud: eusc-de-east-1
+    if not re.match(r'^(?:[a-z]{2}-(?:gov-|iso[a-z]?-)?|eusc-de-)[a-z]+-\d{1,2}$', region):
         raise ValueError(f"Invalid AWS region format: {region}")
     return region
 

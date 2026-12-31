@@ -27,7 +27,7 @@ def get_aws_service_discovery_private_dns_namespace(type, id, clfn, descfn, topk
                     vpcid=response2['VPCs'][0]['VPCId']
                     pkey=nsid+":"+vpcid
                     common.write_import(type,pkey,nsid) 
-                    tkey="aws_service_discovery_private_dns_namespace."+id
+                    tkey="aws_service_discovery_private_dns_namespace."+nsid
                     context.rproc[tkey]=True
 
 

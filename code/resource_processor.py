@@ -173,7 +173,7 @@ def getresource(type, id, clfn, descfn, topkey, key, filterid):
                   try:
                      theid=item[key]
                   except TypeError:
-                     log.error("ERROR: getresource TypeError: "+str(response)+" key="+key+" type="+type,descfn)
+                     log.error("ERROR: getresource TypeError: "+str(response)+" key="+key+" type="+type+" descfn="+descfn)
                      with open('boto3-error.err', 'a') as f:
                         f.write("ERROR: getresource TypeError: type="+type+" key="+key+" descfn="+descfn+"\n"+str(response)+"\n")
                      continue

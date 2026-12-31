@@ -983,8 +983,8 @@ aws_apigatewayv2_domain_name = {
 	"clfn":		"apigatewayv2",
 	"descfn":	"get_domain_names",
 	"topkey":	"Items",
-	"key":		"DomainNameId",
-	"filterid":	"DomainNameId"
+	"key":		"DomainName",
+	"filterid":	"DomainName"
 }
 
 aws_apigatewayv2_integration = {

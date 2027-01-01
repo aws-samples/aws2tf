@@ -3413,8 +3413,8 @@ aws_dms_event_subscription = {
 	"clfn":		"dms",
 	"descfn":	"describe_event_subscriptions",
 	"topkey":	"EventSubscriptionsList",
-	"key":		"SubscriptionName",
-	"filterid":	"SubscriptionName"
+	"key":		"CustSubscriptionId",
+	"filterid":	"CustSubscriptionId"
 }
 
 aws_dms_replication_config = {
@@ -3965,8 +3965,8 @@ aws_ec2_transit_gateway_connect = {
 	"clfn":		"ec2",
 	"descfn":	"describe_transit_gateway_connects",
 	"topkey":	"TransitGatewayConnects",
-	"key":		"TransitGatewayConnectId",
-	"filterid":	"TransitGatewayConnectId"
+	"key":		"TransitGatewayAttachmentId",
+	"filterid":	"TransitGatewayAttachmentId"
 }
 
 aws_ec2_transit_gateway_connect_peer = {
@@ -4766,8 +4766,8 @@ aws_gamelift_game_server_group = {
 	"clfn":		"gamelift",
 	"descfn":	"list_game_server_groups",
 	"topkey":	"GameServerGroups",
-	"key":		"GameServerGroupId",
-	"filterid":	"GameServerGroupId"
+	"key":		"GameServerGroupName",
+	"filterid":	"GameServerGroupName"
 }
 
 aws_gamelift_game_session_queue = {
@@ -4934,8 +4934,8 @@ aws_glue_registry = {
 	"clfn":		"glue",
 	"descfn":	"list_registries",
 	"topkey":	"Registries",
-	"key":		"RegistryId",
-	"filterid":	"RegistryId"
+	"key":		"RegistryArn",
+	"filterid":	"RegistryArn"
 }
 
 aws_glue_resource_policy = {
@@ -4950,8 +4950,8 @@ aws_glue_schema = {
 	"clfn":		"glue",
 	"descfn":	"list_schemas",
 	"topkey":	"Schemas",
-	"key":		"SchemaId",
-	"filterid":	"SchemaId"
+	"key":		"SchemaArn",
+	"filterid":	"SchemaArn"
 }
 
 aws_glue_security_configuration = {
@@ -5430,8 +5430,8 @@ aws_internetmonitor_monitor = {
 	"clfn":		"internetmonitor",
 	"descfn":	"list_monitors",
 	"topkey":	"Monitors",
-	"key":		"MonitorId",
-	"filterid":	"MonitorId"
+	"key":		"MonitorName",
+	"filterid":	"MonitorName"
 }
 
 aws_iot_authorizer = {
@@ -6554,8 +6554,8 @@ aws_msk_vpc_connection = {
 	"clfn":		"kafka",
 	"descfn":	"list_vpc_connections",
 	"topkey":	"VpcConnections",
-	"key":		"VpcConnectionName",
-	"filterid":	"VpcConnectionName"
+	"key":		"VpcConnectionArn",
+	"filterid":	"VpcConnectionArn"
 }
 
 aws_mskconnect_connector = {
@@ -7645,7 +7645,7 @@ aws_redshift_authentication_profile = {
 	"clfn":		"redshift",
 	"descfn":	"describe_authentication_profiles",
 	"topkey":	"AuthenticationProfiles",
-	"key":		"ClusterIdentifier",
+	"key":		"AuthenticationProfileName",
 	"filterid":	"AuthenticationProfileName"
 }
 
@@ -7685,8 +7685,8 @@ aws_redshift_event_subscription = {
 	"clfn":		"redshift",
 	"descfn":	"describe_event_subscriptions",
 	"topkey":	"EventSubscriptionsList",
-	"key":		"SubscriptionName",
-	"filterid":	"SubscriptionName"
+	"key":		"CustSubscriptionId",
+	"filterid":	"CustSubscriptionId"
 }
 
 aws_redshift_hsm_client_certificate = {
@@ -10559,8 +10559,8 @@ aws_workspaces_ip_group = {
 	"clfn":		"workspaces",
 	"descfn":	"describe_ip_groups",
 	"topkey":	"Result",
-	"key":		"GroupId",
-	"filterid":	"GroupId"
+	"key":		"groupId",
+	"filterid":	"groupId"
 }
 
 aws_workspaces_workspace = {

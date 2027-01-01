@@ -159,8 +159,7 @@ def get_aws_organizations_resource_policy(type, id, clfn, descfn, topkey, key, f
             #    print("No Org Resource Policy found returning True......")
             #    return True
         if response == []: log.debug("Empty response for "+type+ " id="+str(id)+" returning"); return True
-        for j in response[topkey]:
-            common.write_import(type, j[key], None) 
+        common.write_import(type, response[topkey]['ResourcePolicySummary'][key], None)
 
     except Exception as e:
         common.handle_error(e,str(inspect.currentframe().f_code.co_name),clfn,descfn,topkey,id)

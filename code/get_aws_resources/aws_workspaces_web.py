@@ -1,6 +1,9 @@
 import boto3
 import common
+import context
 import inspect
+import logging
+log = logging.getLogger('aws2tf')
 from botocore.config import Config
 
 def get_aws_workspacesweb_portal(type, id, clfn, descfn, topkey, key, filterid):

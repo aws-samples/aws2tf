@@ -18,6 +18,13 @@ Finally aws2tf runs a `terraform plan` command and there should hopefully be no 
 
 ## Recent Improvements
 
+### AWS provider 6.75 support (January 2027)
+
+* The default Terraform AWS provider version is now **6.75.0**.
+* From provider 6.7x, `terraform plan -generate-config-out` writes the generated configuration from the full resource state. That includes computed attributes such as `arn`, `id` and `tags_all`, `""` for unset values, and deprecated blocks. aws2tf now uses the provider schema to turn this back into the configuration older providers generated, before it fixes up the files (`code/fixtf_aws_resources/provider_config_normalizer.py`). The normaliser makes no changes when the output is already in the older form, so older provider versions still work with `-tv`.
+* Log streams are no longer imported with their log groups. See [Log streams](#log-streams).
+* A few resources that the provider can't import or represent are now skipped, with a message in the log. See [Resources aws2tf skips](#resources-aws2tf-skips).
+
 ### Code Optimization (December 2024)
 
 The codebase has been significantly optimized:
@@ -199,10 +206,10 @@ You can also try the experimental fast mode which uses multi threading to speed 
 
 ### Overriding the Terraform version
 
-You can override the default Terraform provider version used by using the -tv flag
+You can override the default Terraform AWS provider version (currently 6.75.0) by using the -tv flag
 
 ```bash
-./aws2tf.py -t vpc -tv 5.86.0
+./aws2tf.py -t vpc -tv 6.53.0
 ```
 
 You need to ensure the provider version you specify is valid, as (currently) the version is just passed straight through without any validation checks 
@@ -245,6 +252,33 @@ Skip any resource whose name contains a given string:
 ```bash
 ./aws2tf.py -t vpc -sn test
 ```
+
+
+### Log streams
+
+Log groups are imported, but their log streams are not. Services such as Lambda, ECS and Bedrock AgentCore create new log streams all the time, and the streams disappear when their events expire. So imported streams quickly stop matching AWS, and in busy accounts they can make up most of an import.
+
+To import the log streams of a specific log group, ask for them explicitly:
+
+```bash
+./aws2tf.py -t aws_cloudwatch_log_stream -i <log-group-name>
+```
+
+This imports every stream in the group, together with the log group itself.
+
+
+### Resources aws2tf skips
+
+aws2tf skips these resources and writes the reason to the log:
+
+| Resource | Skipped when | Reason |
+|---|---|---|
+| `aws_route53_record` | The hosted zone is linked to AWS Cloud Map | Cloud Map creates and deletes these records as instances register, and only Cloud Map can change them. |
+| `aws_bedrockagent_agent` | The agent has no prompt override configuration | The AWS provider crashes reading these agents, which cancels the rest of the import. |
+| `aws_sagemaker_domain`, and its user profiles, apps and spaces | The domain has no VPC or subnets (for example SageMaker Unified Studio domains with public internet access only) | The Terraform resource requires `vpc_id` and `subnet_ids`. |
+| `aws_sagemaker_space` | The space has a custom file system that isn't EFS (for example S3) | The Terraform resource only supports EFS custom file systems. |
+
+Route 53 records that use a routing policy (weighted, latency, failover, geolocation or multivalue answer) are imported with their set identifier, as `ZONEID_NAME_TYPE_SETIDENTIFIER`.
 
 
 ### Other useful flags

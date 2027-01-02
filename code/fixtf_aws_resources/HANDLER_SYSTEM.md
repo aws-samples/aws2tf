@@ -498,6 +498,11 @@ def aws_s3_bucket(t1, tt1, tt2, flag1, flag2):
 ```
 
 **Skip computed/read-only fields unconditionally:**
+
+Note: before any handler runs, `provider_config_normalizer.py` already removes
+attributes the provider schema marks computed-only (eg. `arn`, `owner_id`), the
+top-level `id` and `tags_all`. Use `skip_fields` for fields the schema marks
+optional but which still cause drift or validation errors.
 ```python
 # Before: Manual checking
 def aws_vpc(t1, tt1, tt2, flag1, flag2):

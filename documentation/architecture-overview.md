@@ -193,9 +193,11 @@ def aws_<resource>(t1, tt1, tt2, flag1, flag2):
         t1: Modified line content
     """
     skip = 0
-    
-    # Skip computed fields
-    if tt1 in ["arn", "id", "tags_all"]:
+
+    # Skip fields that need special handling for this resource.
+    # Computed-only attributes, top-level id and tags_all are already removed
+    # by provider_config_normalizer before handlers run.
+    if tt1 in ["creation_time"]:
         skip = 1
     
     # De-reference parent resources
@@ -211,7 +213,7 @@ def aws_<resource>(t1, tt1, tt2, flag1, flag2):
 ```
 
 **Responsibilities:**
-- Skip computed/read-only fields
+- Skip resource-specific fields that cause drift or fail validation (computed-only attributes are removed earlier by `provider_config_normalizer.py`)
 - De-reference hardcoded IDs to Terraform resource references
 - Add lifecycle blocks to prevent drift
 - Track dependencies via `common.add_dependancy()`
@@ -297,13 +299,31 @@ aws_<resource> = {
 
 **Key Functions:**
 - `fixtf()` - Main function to process a Terraform file
-- Reads generated `.tf` files line by line
-- Calls appropriate handler for each resource type
-- Writes cleaned/transformed output
+- Reads the generated `.out` file for one resource
+- Normalises it with `provider_config_normalizer.normalize()`
+- Calls the appropriate handler for each line
+- Writes cleaned/transformed `.tf` output
+
+**Provider config normaliser (`code/fixtf_aws_resources/provider_config_normalizer.py`):**
+
+From AWS provider 6.7x, `terraform plan -generate-config-out` writes config from the
+full resource state. The normaliser reads the provider schema once per run
+(`terraform providers schema -json`) and reduces each resource to the form older
+providers generated, so handlers see the same input on any provider version:
+
+- drops computed-only attributes (`arn`, `unique_id`, `create_date`, ...)
+- drops the top-level `id` and `tags_all`
+- drops optional+computed attributes set to `""` (eg. `name_prefix`, which would conflict with `name`)
+- rewrites optional attributes set to `""` as `null`
+- drops deprecated blocks (eg. `aws_iam_role` `inline_policy`)
+
+Output already in the older format passes through unchanged.
 
 **Processing Flow:**
 ```
-Generated .tf file
+Generated .out file (from terraform plan -generate-config-out)
+    ↓
+Normalise (provider schema)
     ↓
 Read line by line
     ↓
@@ -341,11 +361,9 @@ get_aws_resources/aws_ec2.py (API call)
     ↓
 common.write_import() (write import statement)
     ↓
-terraform import (execute)
+terraform plan -generate-config-out (generate config)
     ↓
-terraform show (generate .tf file)
-    ↓
-fixtf.py (transform)
+fixtf.py (normalise + transform)
     ↓
 fixtf_aws_resources/fixtf_ec2.py (handler)
     ↓
@@ -415,6 +433,7 @@ aws2tf/
 │   └── fixtf_aws_resources/    # Terraform transformations
 │       ├── base_handler.py     # Common utilities
 │       ├── aws_dict.py         # Resource registry
+│       ├── provider_config_normalizer.py  # Normalise generated config (provider 6.7x+)
 │       ├── fixtf_ec2.py
 │       ├── fixtf_lambda.py
 │       └── ... (one per service)

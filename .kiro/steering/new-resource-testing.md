@@ -542,14 +542,21 @@ Example: `./aws2tf.py -r us-east-1 -t aws_vpc -i vpc-09d8b4321d497f01b`
 If the resource requires custom handling, create or update `code/fixtf_aws_resources/fixtf_<service>.py`:
 
 **A. Skip computed/read-only fields:**
+
+`code/fixtf_aws_resources/provider_config_normalizer.py` runs before every handler and
+already removes attributes the provider schema marks computed-only (eg. `arn`,
+`creation_time`), the top-level `id`, `tags_all`, optional+computed attributes set to
+`""` and deprecated blocks. Only skip fields the schema marks optional that still
+cause drift or validation errors, for example a `0` that is outside the allowed range:
+
 ```python
 def aws_<resource>(t1, tt1, tt2, flag1, flag2):
     skip = 0
-    
-    # Skip fields that AWS populates automatically
-    if tt1 in ["creation_time", "arn", "id", "tags_all"]:
+
+    # provider 6.7x+ emits 0 when unset, but the valid range starts at 1024
+    if tt1 == "maximum_message_size" and tt2 == "0":
         skip = 1
-    
+
     return skip, t1, flag1, flag2
 ```
 
@@ -2102,6 +2109,24 @@ resource "aws_kms_key" "test" {
 - Config-generation errors (Conflicting arguments, Missing required argument) are left for fixtf to repair
 - If you still hit exit 021, check `plan1.json` for the specific error
 - For get functions: always verify a resource exists before writing `import__` blocks (prevents the issue at source)
+
+### Issue: Resource the provider cannot import or represent
+**Symptom:** The provider crashes reading a resource ("Plugin did not respond", a Go
+panic in plan output), or validation fails because a required argument has no value
+in AWS (eg. a SageMaker domain with no `subnet_ids`)
+**Cause:** Some resource configurations cannot be imported or expressed by the
+Terraform resource. A provider crash is the worst case: it cancels every other import
+in the same plan, so many unrelated resources end up with no generated config and
+their references fail with "Reference to undeclared resource".
+**Solution:**
+- Reproduce with a single `import` block in a scratch directory to confirm it is the
+  resource, not aws2tf
+- In the get function, skip the resource with a `log.info("Skipping ... - <reason>")`
+  message, and skip its child resources too so nothing references it
+- Document the rule in the README "Resources aws2tf skips" table
+- Existing examples: `get_aws_bedrockagent_agent` (no prompt override configuration),
+  `get_aws_sagemaker_domain` (no VPC/subnets), `get_aws_sagemaker_space` (non-EFS
+  custom file system), `get_aws_route53_record` (zones linked to AWS Cloud Map)
 
 ### Issue: Recursive resource discovery (e.g., nested OUs)
 **Symptom:** Only immediate children are discovered, not deeply nested resources

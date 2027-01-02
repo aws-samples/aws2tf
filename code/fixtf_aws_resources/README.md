@@ -95,6 +95,13 @@ handler = getattr(module, 'aws_ami')       # Returns default handler via __getat
 skip, t1, flag1, flag2 = handler(t1, tt1, tt2, flag1, flag2)
 ```
 
+Before the handlers run, `fixtf.py` passes each generated resource through
+`provider_config_normalizer.normalize()`. That removes computed-only attributes,
+the top-level `id`, `tags_all`, optional+computed attributes set to `""` and
+deprecated blocks, and rewrites optional `""` values as `null`. Handlers therefore
+see the same input whichever provider version generated it (provider 6.7x+ writes
+config from the full resource state), and don't need to skip those attributes.
+
 ## Common Patterns
 
 ### 1. Skip Zero Values

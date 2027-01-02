@@ -26,6 +26,9 @@ def aws_sns_topic(t1,tt1,tt2,flag1,flag2):
 	skip=0
 	if tt1 == "signature_version":
 		if tt2 == "0": skip=1 
+	# provider 6.7x+ emits maximum_message_size = 0 when unset (valid range 1024-1048576)
+	elif tt1 == "maximum_message_size":
+		if tt2 == "0": skip=1
 	
 	return skip,t1,flag1,flag2
 

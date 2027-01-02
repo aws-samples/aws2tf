@@ -7,6 +7,9 @@ import inspect
 import boto3
 from botocore.config import Config
 
+# Log streams are not pulled in as dependencies of log groups: services (Lambda, ECS,
+# AgentCore, ...) create and expire them continuously, so they do not belong in
+# Terraform. Import them explicitly with: -t aws_cloudwatch_log_stream -i <log-group>
 def get_aws_cloudwatch_log_group(type, id, clfn, descfn, topkey, key, filterid):
     if context.debug:
         log.debug("--> In get_aws_cloudwatch_log_group  doing " + type + ' with id ' + str(id) +
@@ -24,7 +27,6 @@ def get_aws_cloudwatch_log_group(type, id, clfn, descfn, topkey, key, filterid):
             for j in response:
                 logn=j[key]
                 common.write_import(type,logn,None) 
-                common.add_dependancy("aws_cloudwatch_log_stream", logn) 
 
         elif "arn:" in id:
             for page in paginator.paginate():
@@ -36,7 +38,6 @@ def get_aws_cloudwatch_log_group(type, id, clfn, descfn, topkey, key, filterid):
                 if j['arn'] == id:
                     logn=j[key]
                     common.write_import(type,logn,None) 
-                    common.add_dependancy("aws_cloudwatch_log_stream", logn) 
 
         else: # assume it's a log name
             for page in paginator.paginate(logGroupNamePattern=id):
@@ -47,7 +48,6 @@ def get_aws_cloudwatch_log_group(type, id, clfn, descfn, topkey, key, filterid):
             for j in response:
                 logn=j[key]
                 common.write_import(type,logn,None) 
-                common.add_dependancy("aws_cloudwatch_log_stream", logn) 
 
     except Exception as e:
         common.handle_error(e,str(inspect.currentframe().f_code.co_name),clfn,descfn,topkey,id)
@@ -63,7 +63,11 @@ def get_aws_cloudwatch_log_stream(type, id, clfn, descfn, topkey, key, filterid)
     try:
         client = boto3.client(clfn)
         if id is not None:    
-            response = client.describe_log_streams(logGroupName=id)
+            # paginate - a log group can hold far more than one page (50) of streams
+            streams = []
+            for page in client.get_paginator(descfn).paginate(logGroupName=id):
+                streams = streams + page[topkey]
+            response = {topkey: streams}
             if response[topkey] == []: 
                 if context.debug: log.debug("Empty response for "+type+ " id="+str(id)+" returning")
                 pkey=type+"."+id

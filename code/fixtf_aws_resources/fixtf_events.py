@@ -47,8 +47,11 @@ def aws_cloudwatch_event_target(t1,tt1,tt2,flag1,flag2):
 
 
 	skip=0
-	if tt1 == "arn":
+	# add the lifecycle block once, after the top-level target arn - later arn lines are
+	# inside nested blocks (eg. dead_letter_config) where lifecycle is not allowed
+	if tt1 == "arn" and not flag1:
 		t1=t1+"\nlifecycle {\n" + "   ignore_changes = [input_transformer]\n" +  "}\n"
+		flag1=True
 	return skip,t1,flag1,flag2
 
 

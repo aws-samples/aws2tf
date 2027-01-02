@@ -14,6 +14,7 @@ log = logging.getLogger('aws2tf')
 
 from fixtf_aws_resources import arn_dict
 from fixtf_aws_resources import aws_common
+from fixtf_aws_resources import provider_config_normalizer
 from fixtf_aws_resources import fixtf_accessanalyzer
 from fixtf_aws_resources import fixtf_acm
 from fixtf_aws_resources import fixtf_acm_pca
@@ -539,6 +540,10 @@ def fixtf(ttft,tf):
 
     Lines = f1.readlines()
     f1.close()
+    # Providers 6.7x+ generate config from full state (computed attrs, top-level id,
+    # "" for unset values, deprecated blocks) - reduce it to the 6.53-style config
+    # the handlers below expect.
+    Lines = provider_config_normalizer.normalize(ttft, Lines)
     #with open(tf2, "a") as f2:
 
     ##

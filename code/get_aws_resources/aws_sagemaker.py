@@ -7,6 +7,25 @@ import context
 import os
 import sys
 import inspect
+# Domains the Terraform provider cannot represent (subnet_ids and vpc_id are required,
+# but SageMaker Unified Studio "PublicInternetOnly" domains have neither).
+# Cached so user profiles, apps and spaces of a skipped domain are skipped too.
+_domain_skip = {}
+def _sagemaker_domain_skipped(client, did):
+    if did not in _domain_skip:
+        d = client.describe_domain(DomainId=did)
+        skip = not d.get('SubnetIds') or not d.get('VpcId')
+        if skip:
+            log.info("Skipping aws_sagemaker_domain "+did+" ("+d.get('DomainName','')+
+                     ") and its user profiles, apps and spaces - domain has no VPC/subnets, which the Terraform resource requires")
+        _domain_skip[did] = skip
+    return _domain_skip[did]
+def _sagemaker_space_unsupported_fs(space):
+    # the Terraform schema only supports efs_file_system in custom_file_system
+    for fs in space.get('SpaceSettings', {}).get('CustomFileSystems', []):
+        if 'EfsFileSystem' not in fs:
+            return [k for k in fs.keys()]
+    return None
 
 
 def get_aws_sagemaker_domain(type, id, clfn, descfn, topkey, key, filterid):
@@ -25,6 +44,7 @@ def get_aws_sagemaker_domain(type, id, clfn, descfn, topkey, key, filterid):
                 return True
             for j in response[topkey]:
                 did = j['DomainId']
+                if _sagemaker_domain_skipped(client, did): continue
                 common.write_import(type, did, None)
                 common.add_dependancy("aws_sagemaker_user_profile", did)
                 common.add_dependancy("aws_sagemaker_app", did)
@@ -32,6 +52,7 @@ def get_aws_sagemaker_domain(type, id, clfn, descfn, topkey, key, filterid):
             if id.startswith("d-"):
                 j = client.describe_domain(DomainId=id)
                 did = j['DomainId']
+                if _sagemaker_domain_skipped(client, did): return True
                 common.write_import(type, did, None)
                 common.add_dependancy("aws_sagemaker_user_profile", did)
                 common.add_dependancy("aws_sagemaker_app", did)
@@ -95,6 +116,7 @@ def get_aws_sagemaker_user_profile(type, id, clfn, descfn, topkey, key, filterid
                 if context.debug: log.debug("Empty response for "+type + " id="+str(id)+" returning")
                 return True
             for j in response:
+                if _sagemaker_domain_skipped(client, j['DomainId']): continue
                 k = client.describe_user_profile(
                     DomainId=j['DomainId'], UserProfileName=j['UserProfileName'])
                 common.write_import(type, k['UserProfileArn'], None)
@@ -109,6 +131,7 @@ def get_aws_sagemaker_user_profile(type, id, clfn, descfn, topkey, key, filterid
                 context.rproc[pkey] = True
                 return True
             for j in response:
+                if _sagemaker_domain_skipped(client, j['DomainId']): continue
                 k = client.describe_user_profile(
                     DomainId=j['DomainId'], UserProfileName=j['UserProfileName'])
                 common.write_import(type, k['UserProfileArn'], None)
@@ -119,6 +142,7 @@ def get_aws_sagemaker_user_profile(type, id, clfn, descfn, topkey, key, filterid
             if "/" in id:
                 id0 = id.split("/")[0]
                 id1 = id.split("/")[1]
+                if _sagemaker_domain_skipped(client, id0): return True
                 response = client.describe_user_profile(
                     DomainId=id0, UserProfileName=id1)
                 if response == []:
@@ -169,8 +193,8 @@ def get_aws_sagemaker_app(type, id, clfn, descfn, topkey, key, filterid):
             return True
 
         for j in response:
-
             did = j['DomainId']
+            if _sagemaker_domain_skipped(client, did): continue
             appt = j['AppType']
             appn = j['AppName']
             log.debug("did=%s appn=%s", did, appn)
@@ -265,7 +289,13 @@ def get_aws_sagemaker_space(type, id, clfn, descfn, topkey, key, filterid):
         for j in response[topkey]:
             spn = j['SpaceName']
             did = j['DomainId']
+            if _sagemaker_domain_skipped(client, did): continue
             response2 = client.describe_space(DomainId=did, SpaceName=spn)
+            badfs = _sagemaker_space_unsupported_fs(response2)
+            if badfs:
+                log.info("Skipping aws_sagemaker_space "+did+"/"+spn+" - custom file system type "+
+                         ",".join(badfs)+" is not supported by the Terraform resource (only EFS)")
+                continue
             sparn = response2['SpaceArn']
             if sparn == "":
                 if context.debug: log.debug("Empty response for "+type + " id="+str(id)+" returning")

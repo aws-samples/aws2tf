@@ -770,7 +770,8 @@ def get_aws_ebs_encryption_by_default(type, id, clfn, descfn, topkey, key, filte
               " clfn="+clfn+" descfn="+descfn+" topkey="+topkey+" key="+key+" filterid="+filterid)
     try:
         response = []
-        common.write_import(type,"default",None) 
+        # provider 6.7x+ imports by region ("default" now resolves to ec2.default.amazonaws.com)
+        common.write_import(type,context.region,"default") 
 
     except Exception as e:
         common.handle_error(e,str(inspect.currentframe().f_code.co_name),clfn,descfn,topkey,id)
